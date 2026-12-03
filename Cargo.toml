@@ -1,0 +1,21 @@
+[workspace]
+members = ["crates/fishybash-core", "crates/fishybash", "crates/fishybash-cli"]
+resolver = "3"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/MarxMitX/fishybash"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+# Every unsafe block needs a SAFETY comment.
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1

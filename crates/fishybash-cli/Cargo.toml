@@ -1,0 +1,17 @@
+[package]
+name = "fishybash-cli"
+description = "Helper program to activate fishyBash: eval \"$(fishybash init bash)\""
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "fishybash"
+path = "src/main.rs"
+# The Bash library is also called "fishybash" – only generate docs for it.
+doc = false
+
+[lints]
+workspace = true

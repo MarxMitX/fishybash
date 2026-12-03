@@ -1,0 +1,14 @@
+[package]
+name = "fishybash-core"
+description = "fishyBash logic without Bash dependencies: suggestions, completion list, rendering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+unicode-width = "0.2.3"
+
+[lints]
+workspace = true

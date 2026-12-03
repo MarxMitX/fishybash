@@ -1,0 +1,27 @@
+[package]
+name = "fishybash"
+description = "fishyBash: fish-style autosuggestions and completion for Bash's native Readline (loadable Bash builtin)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+# The library references Readline symbols that only Bash provides when it
+# loads it, so a unit test binary could not be linked. Testing happens via
+# fishybash-core (logic) and tests/e2e/ (real Bash in a pseudo-terminal).
+test = false
+doctest = false
+
+[dependencies]
+fishybash-core = { version = "1.0.0", path = "../fishybash-core" }
+libc = "0.2.191"
+
+[dev-dependencies]
+libc = "0.2.191"
+vt100 = "0.18.1"
+
+[lints]
+workspace = true
