@@ -54,6 +54,11 @@ Exactly two mechanisms, as in fish:
 The candidates come unchanged from Bash's programmable completion
 (bash-completion). That is why `cd` only offers directories.
 
+On top of that, **multi-line prompts survive window resizes** (e.g. Starship):
+plain Bash redraws only the last prompt line and leaves pieces of the upper
+lines behind when the terminal rewraps; fishyBash redraws the whole prompt
+(see `fishybash resize-redraw` below).
+
 ## Colors
 
 As in fish, the input is colored while you type:
@@ -213,9 +218,21 @@ eval "$(fishybash init bash)"
 | `fishybash highlight on\|off`            | syntax colors of the input (default on)       |
 | `fishybash file-colors ls\|eza\|off`     | file colors in the list (default ls)          |
 | `fishybash history auto\|atuin\|bash`    | source of suggestions (default auto: atuin if it records the shell) |
+| `fishybash resize-redraw auto\|full\|last` | prompt after a window resize (default auto, see below) |
 | `fishybash color [NAME COLOR…\|reset]`   | show or change colors                         |
 | `fishybash --version`                    | show the version                              |
 | `enable -d fishybash`                    | turn fishyBash off, Readline is restored      |
+
+After the window was resized, Bash redraws only the last line of a
+multi-line prompt (e.g. Starship's). Terminals that rewrap their contents on
+resize (VTE/GNOME Terminal, Konsole, WezTerm, Alacritty, …) then leave pieces
+of the upper lines behind when the window gets narrower than the prompt.
+`full` clears and redraws the whole prompt instead; `last` behaves like Bash.
+`auto` uses `last` when kitty's or Ghostty's shell integration is active –
+these terminals erase the prompt on resize themselves and expect Bash's
+behavior – and in xterm, which does not rewrap; inside tmux (which rewraps)
+and everywhere else it uses `full`. On another terminal that does not rewrap,
+choose `last`.
 
 You can also bind the Readline commands yourself (`bind`, `~/.inputrc`):
 `fishybash-complete`, `fishybash-complete-backward`, `fishybash-up`, `fishybash-down`, `fishybash-left`,
@@ -262,6 +279,9 @@ How it hooks into Readline:
   synchronized output (DEC 2026), so nothing flickers.
 - `rl_completion_display_matches_hook`: Readline hands the match list to
   fishyBash instead of printing it itself.
+- Window resize: Readline's own redraw would print the whole prompt again
+  below the old one, so fishyBash clears the prompt and redraws it itself
+  (`resize`).
 - `rl_getc_function`: when Readline needs the next key and a suggestion is
   pending, fishyBash waits up to 0.1 s for input; after that typing pause it
   asks atuin or Bash's completion. The key itself is always read by Readline's
@@ -334,6 +354,21 @@ GitHub release, where `install.sh` finds them.
 |-----------|--------|-------------------------------------------|
 | Debian 13 | 5.2.37 | linked in statically, symbols exported    |
 | Fedora 45 | 5.3.15 | linked in statically, symbols exported    |
+
+Redrawing multi-line prompts after a window resize was tested in these
+terminals:
+
+| Terminal | `resize-redraw auto` uses                     |
+|----------|-----------------------------------------------|
+| Tilix    | `full`                                        |
+| Konsole  | `full`                                        |
+| Ghostty  | `last` (Ghostty's shell integration redraws)  |
+| kitty    | `last` (kitty's shell integration redraws)    |
+| xterm    | `last` (xterm does not rewrap)                |
+| tmux     | `full` (in any terminal)                      |
+
+In kitty, a window that grows taller keeps the prompt where it is and leaves
+the rows below empty; plain Bash behaves the same there.
 
 The automated tests also pass on Ubuntu 24.04 (Bash 5.2.21, GNU coreutils)
 and Ubuntu 26.04 (Bash 5.3.9, uutils coreutils); the release workflow runs

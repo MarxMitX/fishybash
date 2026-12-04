@@ -7,16 +7,16 @@ use std::io::Write as _;
 use fishybash_core::theme::{RESET, Role, Theme};
 
 use crate::filecolors::{self, FileColors};
-use crate::state::{HistorySource, State, with};
+use crate::state::{HistorySource, ResizeRedraw, State, with};
 use crate::{atuin, ffi};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub const SYNOPSIS: &CStr = c"fishybash [rows N | complete-suggestions on|off | descriptions on|off | highlight on|off | file-colors ls|eza|off | history auto|atuin|bash | color [NAME [COLOR…|reset]]]";
+pub const SYNOPSIS: &CStr = c"fishybash [rows N | complete-suggestions on|off | descriptions on|off | highlight on|off | file-colors ls|eza|off | history auto|atuin|bash | resize-redraw auto|full|last | color [NAME [COLOR…|reset]]]";
 
 /// Long help for `help fishybash` (NULL-terminated).
 #[repr(transparent)]
-pub struct DocLines([*const c_char; 10]);
+pub struct DocLines([*const c_char; 11]);
 // SAFETY: only points to immutable static strings.
 unsafe impl Sync for DocLines {}
 
@@ -28,6 +28,8 @@ pub static DOC: DocLines = DocLines([
     c"  highlight on|off              syntax highlighting of the input".as_ptr(),
     c"  file-colors ls|eza|off        file colors in the list like ls or eza".as_ptr(),
     c"  history auto|atuin|bash       source of suggestions (auto: atuin if active)".as_ptr(),
+    c"  resize-redraw auto|full|last  after a window resize: redraw the whole prompt or its last line"
+        .as_ptr(),
     c"  color                         show all colors".as_ptr(),
     c"  color NAME COLOR…|reset       change a color, e.g. fishybash color command green --bold".as_ptr(),
     std::ptr::null(),
@@ -170,6 +172,16 @@ fn execute(args: &[&str]) -> Result<String, Failure> {
             });
             done()
         }
+        ["resize-redraw", v] => {
+            let mode = match *v {
+                "auto" => ResizeRedraw::Auto,
+                "full" => ResizeRedraw::Full,
+                "last" => ResizeRedraw::Last,
+                _ => return Err(Failure::usage()),
+            };
+            with(|s| s.opts.resize_redraw = mode);
+            done()
+        }
         ["color"] => Ok(with(|s| color_table(&s.theme))),
         ["color", name, spec @ ..] => {
             let role = Role::from_name(name).ok_or_else(|| {
@@ -207,13 +219,15 @@ fn status(s: &mut State) -> String {
          descriptions: {}\n  \
          highlighting: {}\n  \
          file colors: {}\n  \
-         list height: {} rows\n",
+         list height: {} rows\n  \
+         redraw after resize: {}\n",
         if s.active { "active" } else { "inactive" },
         on(o.complete_suggestions),
         on(o.descriptions),
         on(o.highlight),
         o.file_colors.name(),
         o.max_rows,
+        o.resize_redraw.name(),
     );
     if !s.suggest.slow_commands.is_empty() {
         let names: Vec<&str> =

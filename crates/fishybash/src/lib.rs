@@ -16,6 +16,7 @@
 //! * `commands` / `keys` – fishyBash's Readline commands and their keys,
 //! * `menu` – the completion list, `suggestion` – the grey suggestion,
 //! * `render` / `paint` – drawing list/suggestion and syntax colors,
+//! * `resize` – redrawing the prompt after the window was resized,
 //! * `complete`, `describe`, `filecolors`, `atuin` – data sources,
 //! * `ffi` / `rl` / `term` / `process` – Bash, Readline, terminal, environment.
 //!
@@ -35,6 +36,7 @@ mod menu;
 mod paint;
 mod process;
 mod render;
+mod resize;
 mod rl;
 mod state;
 mod suggestion;

@@ -59,6 +59,12 @@ pub fn searching() -> bool {
     }
 }
 
+/// Is the redisplay part of Readline's reaction to a window resize (SIGWINCH)?
+pub fn in_signal_handler() -> bool {
+    // SAFETY: reading a Readline variable.
+    unsafe { ffi::rl_readline_state & ffi::RL_STATE_SIGHANDLER != 0 }
+}
+
 /// Is Readline reading input for the prompt, and not e.g. for `read -e`,
 /// which also uses Readline?
 pub fn at_prompt() -> bool {
@@ -131,17 +137,19 @@ pub fn history_newest_first() -> impl Iterator<Item = &'static [u8]> {
     })
 }
 
+/// The prompt currently displayed, with invisible parts between \001 and \002.
+pub fn display_prompt() -> &'static [u8] {
+    // SAFETY: NULL or a valid C string, only read within a callback.
+    unsafe {
+        let p = ffi::rl_display_prompt;
+        if p.is_null() { &[] } else { CStr::from_ptr(p).to_bytes() }
+    }
+}
+
 /// Visible text of the last prompt row (where the input starts).
 /// Invisible parts (colors, `\[…\]` in Bash) are between \001 and \002.
 pub fn prompt_last_line() -> String {
-    // SAFETY: NULL or a valid C string.
-    let bytes = unsafe {
-        let p = ffi::rl_display_prompt;
-        if p.is_null() {
-            return String::new();
-        }
-        CStr::from_ptr(p).to_bytes()
-    };
+    let bytes = display_prompt();
     let last = bytes.iter().rposition(|&b| b == b'\n').map_or(bytes, |i| &bytes[i + 1..]);
     let mut visible = Vec::with_capacity(last.len());
     let mut hidden = false;

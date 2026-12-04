@@ -3,18 +3,23 @@
 use std::ffi::{CStr, c_char, c_int};
 
 use crate::state::with;
-use crate::{ffi, guard, menu, paint, render, rl, suggestion, term};
+use crate::{ffi, guard, menu, paint, render, resize, rl, suggestion, term};
 
 /// Synchronized output (DEC 2026): Readline's uncolored line and fishyBash's
 /// colors appear in one step, without flicker. Terminals without support
 /// ignore the sequences.
-const SYNC_BEGIN: &[u8] = b"\x1b[?2026h";
+pub const SYNC_BEGIN: &[u8] = b"\x1b[?2026h";
 pub const SYNC_END: &[u8] = b"\x1b[?2026l";
 
 /// Replaces Readline's redisplay: first draw the line as usual, then add
 /// colors, the grey suggestion and the list.
 pub extern "C" fn redisplay() {
     guard((), || {
+        // Window resized: see `resize`.
+        if rl::in_signal_handler() && !with(|s| s.resizing) {
+            resize::redraw();
+            return;
+        }
         let (base, active) = with(|s| (s.saved.redisplay, s.active));
         let base = base
             .filter(|f| !std::ptr::fn_addr_eq(*f, redisplay as ffi::VoidFn))
@@ -26,6 +31,9 @@ pub extern "C" fn redisplay() {
         }
         // SAFETY: Readline's original display function.
         unsafe { base() };
+        // Where Readline left the cursor, for the next resize.
+        let cols = term::screen_size().1;
+        with(|s| (s.last_vpos, s.last_cols) = (rl::visible_lines().1, cols));
 
         if cfg!(debug_assertions) && with(|s| std::mem::take(&mut s.debug_panic)) {
             panic!("deliberate test panic (fishybash __panic)");

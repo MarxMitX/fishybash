@@ -291,6 +291,24 @@ impl Term {
         self.settle(Duration::from_millis(250), Duration::from_secs(5));
     }
 
+    /// Changes the window size like a terminal does when its window is
+    /// resized: the kernel then sends SIGWINCH to Bash. The emulator keeps its
+    /// contents (no reflow).
+    pub fn resize(&mut self, rows: u16, cols: u16) {
+        let ws = libc::winsize { ws_row: rows, ws_col: cols, ws_xpixel: 0, ws_ypixel: 0 };
+        // SAFETY: valid descriptor and winsize.
+        let rc = unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &raw const ws) };
+        assert_eq!(rc, 0, "TIOCSWINSZ failed");
+        self.parser.set_size(NonZeroU16::new(rows).unwrap(), NonZeroU16::new(cols).unwrap());
+        self.settle(Duration::from_millis(250), Duration::from_secs(5));
+    }
+
+    /// Writes over the emulator's screen without Bash knowing (e.g. to see
+    /// whether a row is drawn again). Row is 0-based.
+    pub fn scribble(&mut self, row: u16, text: &str) {
+        self.parser.process(format!("\x1b7\x1b[{};1H\x1b[2K{text}\x1b8", row + 1).as_bytes());
+    }
+
     /// Rendering of the first character of `needle`, searched in the cursor
     /// row (`below = false`) or below it (`below = true`, the list).
     pub fn style(&self, needle: &str, below: bool) -> Style {

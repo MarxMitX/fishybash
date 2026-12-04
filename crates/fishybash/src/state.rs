@@ -50,6 +50,13 @@ pub struct State {
     pub deco: Deco,
     /// Clear leftovers after the cursor at the next prompt (e.g. after Ctrl-C).
     pub residue: bool,
+    /// Cursor row after the last redisplay, relative to the last prompt line
+    /// (Readline forgets it before redrawing after a window resize).
+    pub last_vpos: usize,
+    /// Terminal width at the last redisplay.
+    pub last_cols: usize,
+    /// A redraw after a window resize is running.
+    pub resizing: bool,
 
     pub descriptions: Descriptions,
     /// Answers for syntax highlighting (reset per prompt).
@@ -97,6 +104,8 @@ pub struct Options {
     pub file_colors: FileColors,
     /// Where the grey suggestion from the history comes from.
     pub history: HistorySource,
+    /// How the prompt is redrawn after the window was resized.
+    pub resize_redraw: ResizeRedraw,
 }
 
 impl Default for Options {
@@ -108,6 +117,28 @@ impl Default for Options {
             highlight: true,
             file_colors: FileColors::Ls,
             history: HistorySource::Auto,
+            resize_redraw: ResizeRedraw::Auto,
+        }
+    }
+}
+
+/// Redrawing after a window resize (see `resize`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResizeRedraw {
+    /// `last` if kitty's or Ghostty's shell integration is active, else `full`
+    Auto,
+    /// the whole prompt (for terminals that rewrap on resize)
+    Full,
+    /// only the last prompt line, like Bash
+    Last,
+}
+
+impl ResizeRedraw {
+    pub fn name(self) -> &'static str {
+        match self {
+            ResizeRedraw::Auto => "auto",
+            ResizeRedraw::Full => "full",
+            ResizeRedraw::Last => "last",
         }
     }
 }

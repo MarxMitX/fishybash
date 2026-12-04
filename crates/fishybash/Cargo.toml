@@ -16,7 +16,7 @@ test = false
 doctest = false
 
 [dependencies]
-fishybash-core = { version = "1.0.0", path = "../fishybash-core" }
+fishybash-core = { version = "1.1.0", path = "../fishybash-core" }
 libc = "0.2.191"
 
 [dev-dependencies]

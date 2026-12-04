@@ -50,6 +50,7 @@ pub const RL_STATE_ISEARCH: c_ulong = 0x0000080; // incremental search (Ctrl-R)
 pub const RL_STATE_NSEARCH: c_ulong = 0x0000100; // non-incremental search
 pub const RL_STATE_SEARCH: c_ulong = 0x0000200; // history search
 pub const RL_STATE_COMPLETING: c_ulong = 0x0004000; // completion in progress
+pub const RL_STATE_SIGHANDLER: c_ulong = 0x0008000; // in Readline's signal handler (e.g. SIGWINCH)
 
 /// `HIST_ENTRY`
 #[repr(C)]
@@ -143,6 +144,10 @@ unsafe extern "C" {
     /// Readline's default `rl_getc_function`.
     pub fn rl_getc(stream: *mut libc::FILE) -> c_int;
     pub fn rl_on_new_line() -> c_int;
+    /// Forced redisplay that draws only the last line of a multi-line prompt.
+    pub fn rl_redraw_prompt_last_line();
+    /// Redisplay that draws the whole prompt anew.
+    pub fn rl_forced_update_display() -> c_int;
     pub fn rl_get_screen_size(rows: *mut c_int, cols: *mut c_int);
     pub fn rl_insert_text(text: *const c_char) -> c_int;
     pub fn rl_delete_text(start: c_int, end: c_int) -> c_int;
